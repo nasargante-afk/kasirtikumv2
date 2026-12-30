@@ -1,0 +1,9 @@
+{
+  "name": "Titik Kumpul Coffee POS",
+  "short_name": "Tikum POS",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#FAF6F0",
+  "theme_color": "#2B1E16",
+  "icons": []
+}
