@@ -2,14 +2,13 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebas
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-// Ganti seluruh nilai di bawah dengan konfigurasi Web App milik project: kasir-tikum
 const KASIR_TIKUM_CONFIG = {
-  apiKey: "ISI_API_KEY_KASIR_TIKUM",
+  apiKey: "AIzaSyBPZSkNUozKr6NSFVNCjwZgWxoINwH35Os",
   authDomain: "kasir-tikum.firebaseapp.com",
   projectId: "kasir-tikum",
   storageBucket: "kasir-tikum.firebasestorage.app",
-  messagingSenderId: "ISI_SENDER_ID",
-  appId: "ISI_APP_ID"
+  messagingSenderId: "423331468177",
+  appId: "1:423331468177:web:c8b2cde06674bbf5998030"
 };
 
 export const app = initializeApp(KASIR_TIKUM_CONFIG);
