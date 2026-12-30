@@ -1649,7 +1649,7 @@
 
       const needEntries = collectIngredientUsage(cartSnapshot);
       const isCredit = orderMode === "credit";
-      const wantStamp = orderMode === "direct" && document.getElementById("pos-auto-stamp").checked && t.phoneId;
+      const wantStamp = orderMode === "direct" && document.getElementById("pos-auto-stamp").checked && Boolean(phoneId);
       const custId = wantStamp ? findCustomerDocId(phoneId) : null;
 
       let stampGiven = false;
