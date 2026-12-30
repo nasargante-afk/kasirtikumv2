@@ -181,7 +181,7 @@
 
             <label id="pos-stamp-row" class="flex items-center gap-2 text-xs text-[#4A3B32]">
               <input id="pos-auto-stamp" type="checkbox" checked class="rounded" />
-              <span>Otomatis stempel member sesuai jumlah produk dibayar (jika lunas &amp; ≥ Rp15.000)</span>
+              <span>Otomatis stempel member sesuai jumlah produk dibayar (tanpa batas minimum, jika lunas)</span>
             </label>
 
             <button id="pos-submit" type="button" class="w-full rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-sm font-bold py-2.5">
@@ -818,7 +818,6 @@
     const SESSION_TTL_MS = Number(APP_CONFIG?.auth?.sessionTtlMs || 24 * 60 * 60 * 1000);
     const CASHIER_PIN = String(APP_CONFIG?.auth?.cashierPin || "1234");
     const OUTLET_ID = APP_CONFIG?.brand?.outletId || "tikum-main";
-    const MIN_STAMP_AMOUNT = Number(APP_CONFIG?.loyalty?.minStampAmount || 15000);
 
     const fmtRp = (n) => "Rp" + Math.round(Number(n || 0)).toLocaleString("id-ID");
     const todayStr = () => new Date().toISOString().slice(0, 10);
@@ -1614,7 +1613,7 @@
             });
           } else {
             const stampQty = !isCredit ? calcProductStampQty(mergedItems) : 0;
-            const canStamp = !isCredit && stampQty > 0 && total >= MIN_STAMP_AMOUNT && custRef && custSnap?.exists();
+            const canStamp = !isCredit && stampQty > 0 && custRef && custSnap?.exists();
             const saleRef = doc(collection(db, "sales"));
             tx.set(saleRef, {
               txDate, orderType: "merged", label: finalLabel, items: mergedItems, subtotal, discount, total, totalCost, profit: total - totalCost,
@@ -1650,7 +1649,7 @@
 
       const needEntries = collectIngredientUsage(cartSnapshot);
       const isCredit = orderMode === "credit";
-      const wantStamp = orderMode === "direct" && document.getElementById("pos-auto-stamp").checked && t.total >= MIN_STAMP_AMOUNT && phoneId;
+      const wantStamp = orderMode === "direct" && document.getElementById("pos-auto-stamp").checked && t.phoneId;
       const custId = wantStamp ? findCustomerDocId(phoneId) : null;
 
       let stampGiven = false;
@@ -1781,7 +1780,7 @@
         const total = Number(d.total || 0);
         const finalPhone = phoneInput || d.memberPhone || "";
         const stampQty = calcProductStampQty(d.items || []);
-        const canStamp = stampQty > 0 && total >= MIN_STAMP_AMOUNT && custRef && custSnap?.exists();
+        const canStamp = stampQty > 0 && custRef && custSnap?.exists();
         const saleRef = doc(collection(db, "sales"));
         tx.set(saleRef, {
           txDate, orderType: "order_paid", label: d.label || "", items: d.items || [], subtotal: Number(d.subtotal || 0), discount: Number(d.discount || 0),
@@ -1861,7 +1860,7 @@
         const amt = Number(d.receivableAmount ?? d.total ?? 0);
         const finalPhone = phoneInput || d.memberPhone || "";
         const stampQty = calcProductStampQty(d.items || []);
-        const canStamp = d.stampAwarded !== true && stampQty > 0 && amt >= MIN_STAMP_AMOUNT && custRef && custSnap?.exists();
+        const canStamp = d.stampAwarded !== true && stampQty > 0 && custRef && custSnap?.exists();
 
         tx.update(ref, {
           memberPhone: finalPhone, paymentStatus: "paid", paymentMethod: settleChoice, paidAmount: amt, receivableAmount: 0,
