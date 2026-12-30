@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Kasir Tikum" />
-  <link rel="apple-touch-icon" href="./icon/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
 </head>
@@ -2157,9 +2157,10 @@
 
     custAddForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const phoneId = digitsOnly(document.getElementById("cust-phone").value.trim()), name = document.getElementById("cust-name").value.trim();
+      const rawPhone = digitsOnly(document.getElementById("cust-phone").value.trim()), name = document.getElementById("cust-name").value.trim();
+      const phoneId = normalizeWaPhone(rawPhone);
       if (!phoneId || !name) return;
-      await setDoc(doc(db, "customers", phoneId), { phone: phoneId, phoneNormalized: normalizeWaPhone(phoneId), name, stamps: 0, claims: 0, updatedAt: serverTimestamp(), createdAt: serverTimestamp() }, { merge: true });
+      await setDoc(doc(db, "customers", phoneId), { phone: phoneId, phoneNormalized: phoneId, name, stamps: 0, claims: 0, updatedAt: serverTimestamp(), createdAt: serverTimestamp() }, { merge: true });
       await writeCustomerLog(phoneId, "REGISTER", "Member terdaftar: " + name);
       custAddForm.reset(); showToast(`Member ${name} tersimpan.`);
     });

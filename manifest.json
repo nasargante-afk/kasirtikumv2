@@ -1,9 +1,25 @@
 {
-  "name": "Titik Kumpul Coffee POS",
-  "short_name": "Tikum POS",
+  "name": "POS Kasir — Titik Kumpul Coffee",
+  "short_name": "Kasir Tikum",
+  "description": "Aplikasi POS Kasir, Loyalty, dan Self-Order Titik Kumpul Coffee",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#FAF6F0",
-  "theme_color": "#2B1E16",
-  "icons": []
+  "orientation": "portrait-primary",
+  "background_color": "#FDFADF",
+  "theme_color": "#800020",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
 }

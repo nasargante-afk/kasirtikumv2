@@ -636,15 +636,20 @@
       downloadCsv(`rekap-owner-${mStr}.csv`, ["Tanggal", "Label", "Metode", "Status", "Diskon", "Total", "Profit"], rows);
     });
 
+    let ownerUnsubs = [];
+
     async function startOwnerData() {
       await ensureAuth();
-      onSnapshot(collection(db, "sales"), (snap) => { sales = snap.docs.map((d) => ({ id: d.id, ...d.data() })); renderAll(); });
-      onSnapshot(collection(db, "open_orders"), (snap) => { openOrders = snap.docs.map((d) => ({ id: d.id, ...d.data() })); renderAll(); });
-      onSnapshot(collection(db, "cash_movements"), (snap) => { cashMovements = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.txDate || "").localeCompare(String(a.txDate || ""))); renderAll(); });
-      onSnapshot(collection(db, "ingredients"), (snap) => { ingredients = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "id")); renderAll(); refreshOhppSelects(); });
-      onSnapshot(collection(db, "products"), (snap) => { products = snap.docs.map((d) => ({ id: d.id, ...d.data() })); renderAll(); });
-      onSnapshot(collection(db, "customers"), (snap) => { customers = snap.docs.map((d) => ({ id: d.id, ...d.data() })); renderAll(); });
-      onSnapshot(collection(db, "attendance"), (snap) => { attendance = snap.docs.map((d) => ({ id: d.id, ...d.data() })); renderAll(); });
+      ownerUnsubs.forEach((u) => u && u());
+      ownerUnsubs = [
+        onSnapshot(collection(db, "sales"), (snap) => { sales = snap.docs.map((d) => ({ id: d.id, ...d.data() })); renderAll(); }),
+        onSnapshot(collection(db, "open_orders"), (snap) => { openOrders = snap.docs.map((d) => ({ id: d.id, ...d.data() })); renderAll(); }),
+        onSnapshot(collection(db, "cash_movements"), (snap) => { cashMovements = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.txDate || "").localeCompare(String(a.txDate || ""))); renderAll(); }),
+        onSnapshot(collection(db, "ingredients"), (snap) => { ingredients = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "id")); renderAll(); refreshOhppSelects(); }),
+        onSnapshot(collection(db, "products"), (snap) => { products = snap.docs.map((d) => ({ id: d.id, ...d.data() })); renderAll(); }),
+        onSnapshot(collection(db, "customers"), (snap) => { customers = snap.docs.map((d) => ({ id: d.id, ...d.data() })); renderAll(); }),
+        onSnapshot(collection(db, "attendance"), (snap) => { attendance = snap.docs.map((d) => ({ id: d.id, ...d.data() })); renderAll(); })
+      ];
     }
 
     function openOwner() {
@@ -670,6 +675,8 @@
 
     document.getElementById("owner-logout-btn").addEventListener("click", () => {
       localStorage.removeItem(OWNER_SESSION_KEY);
+      ownerUnsubs.forEach((u) => u && u());
+      ownerUnsubs = [];
       document.getElementById("owner-app").classList.add("hidden");
       document.getElementById("owner-pin-gate").classList.remove("hidden");
       document.getElementById("owner-pin-input").value = "";
