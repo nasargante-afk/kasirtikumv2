@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Owner — Kopi Titik Kumpul</title>
+  <link rel="icon" href="data:," />
+  <meta name="theme-color" content="#3D2B22" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-[#FDFADF] text-[#2B1E18]">
+  <!-- PIN Gate Khusus Owner -->
+  <section id="owner-pin-gate" class="min-h-screen flex items-center justify-center p-4">
+    <form id="owner-pin-form" class="w-full max-w-sm bg-white rounded-2xl p-6 shadow border border-[#E2DACB] space-y-4">
+      <div>
+        <span class="inline-block px-2 py-0.5 rounded bg-[#800020] text-white text-[10px] font-bold uppercase tracking-wide mb-2">Owner Monitor</span>
+        <h1 class="text-lg font-bold text-[#2B1E18]">Portal Owner — Titik Kumpul</h1>
+        <p class="text-xs text-[#6B5B50] mt-1">Mode pantau operasional real-time (terpisah dari kasir). Default PIN: <strong>9999</strong>.</p>
+      </div>
+      <div>
+        <label for="owner-pin-input" class="block text-xs font-medium text-[#4A3B32] mb-1">PIN Owner</label>
+        <input
+          id="owner-pin-input"
+          type="password"
+          inputmode="numeric"
+          autocomplete="current-password"
+          required
+          placeholder="••••"
+          class="w-full rounded-xl border border-[#D4CBB8] px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#800020]"
+        />
+      </div>
+      <p id="owner-pin-error" class="text-xs text-red-600 hidden"></p>
+      <button
+        type="submit"
+        class="w-full rounded-xl bg-[#3D2B22] hover:bg-[#2B1E18] text-white text-sm font-semibold py-2.5 transition"
+      >
+        Masuk Portal Owner
+      </button>
+    </form>
+  </section>
+
+  <!-- App -->
+  <div id="owner-app" class="hidden min-h-screen flex flex-col">
+    <header class="bg-[#3D2B22] text-[#F5F2EB] px-4 py-3.5 shadow sticky top-0 z-20">
+      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight">Portal Owner — Titik Kumpul Coffee</h1>
+            <span class="px-2 py-0.5 rounded bg-[#800020] text-[10px] font-bold">LIVE</span>
+          </div>
+          <p class="text-xs text-[#D8CFC2]">Pantau Penjualan, Arus Kas, Audit, Stok Kritis, Peak Hours & Kalkulator HPP</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="owner-dl-csv" type="button" class="px-3 py-1.5 rounded-lg bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-semibold transition">Export Rekap CSV</button>
+          <a href="./index.html" class="px-3 py-1.5 rounded-lg bg-[#5C4033] hover:bg-[#704F40] text-xs font-medium transition">POS Kasir</a>
+          <button id="owner-logout-btn" type="button" class="px-3 py-1.5 rounded-lg bg-[#251914] hover:bg-black text-xs font-medium transition">Kunci</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-6xl w-full mx-auto px-4 py-6 space-y-5 flex-1">
+      <!-- Navigation & Filter -->
+      <nav class="flex flex-wrap items-center justify-between gap-3 bg-white p-2.5 rounded-2xl border border-[#E2DACB] shadow-sm">
+        <div class="flex flex-wrap gap-1.5" role="tablist">
+          <button type="button" data-otab="dashboard" class="onav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#3D2B22] text-white">DASHBOARD</button>
+          <button type="button" data-otab="audit" class="onav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#F5F0E6] text-[#3D2B22]">AUDIT & PIUTANG</button>
+          <button type="button" data-otab="stock" class="onav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#F5F0E6] text-[#3D2B22] inline-flex items-center gap-1.5"><span>STOK & BAHAN</span><span id="o-low-badge" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-red-600 text-white">0</span></button>
+          <button type="button" data-otab="attendance" class="onav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#F5F0E6] text-[#3D2B22]">REKAP ABSEN</button>
+          <button type="button" data-otab="hpp" class="onav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#F5F0E6] text-[#3D2B22]">KALKULATOR HPP</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <input id="o-date" type="date" class="rounded-lg border border-[#D4CBB8] px-2.5 py-1.5 bg-white" />
+          <input id="o-month" type="month" class="rounded-lg border border-[#D4CBB8] px-2.5 py-1.5 bg-white" />
+        </div>
+      </nav>
+
+      <!-- 1. DASHBOARD -->
+      <section id="otab-dashboard" class="otab-panel space-y-5">
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-6 gap-3">
+          <div class="bg-white rounded-2xl p-3.5 border border-[#E2DACB] shadow-sm">
+            <p class="text-[11px] text-[#6B5B50]">Omset Hari Ini</p>
+            <p id="kpi-day-omset" class="text-lg font-bold mt-1">Rp0</p>
+            <p id="kpi-day-tx" class="text-[10px] text-[#7A6B60] mt-0.5">0 transaksi</p>
+          </div>
+          <div class="bg-white rounded-2xl p-3.5 border border-[#E2DACB] shadow-sm">
+            <p class="text-[11px] text-[#6B5B50]">Omset Bulan Ini</p>
+            <p id="kpi-month-omset" class="text-lg font-bold mt-1">Rp0</p>
+            <p id="kpi-month-split" class="text-[10px] text-[#7A6B60] mt-0.5">Tunai / Non-Tunai</p>
+          </div>
+          <div class="bg-white rounded-2xl p-3.5 border border-[#E2DACB] shadow-sm">
+            <p class="text-[11px] text-[#6B5B50]">Estimasi Profit</p>
+            <p id="kpi-month-profit" class="text-lg font-bold mt-1 text-emerald-700">Rp0</p>
+            <p id="kpi-month-margin" class="text-[10px] text-[#7A6B60] mt-0.5">Margin 0%</p>
+          </div>
+          <div class="bg-white rounded-2xl p-3.5 border border-[#E2DACB] shadow-sm">
+            <p class="text-[11px] text-[#6B5B50]">Saldo Kas Bersih</p>
+            <p id="kpi-cash-net" class="text-lg font-bold mt-1">Rp0</p>
+            <p id="kpi-cash-io" class="text-[10px] text-[#7A6B60] mt-0.5">In / Out</p>
+          </div>
+          <div class="bg-white rounded-2xl p-3.5 border border-[#E2DACB] shadow-sm">
+            <p class="text-[11px] text-[#6B5B50]">Order Terbuka / QR</p>
+            <p id="kpi-open-orders" class="text-lg font-bold mt-1 text-[#800020]">0</p>
+            <p id="kpi-qr-ratio" class="text-[10px] text-[#7A6B60] mt-0.5">QR: 0 • Kasir: 0</p>
+          </div>
+          <div class="bg-white rounded-2xl p-3.5 border border-[#E2DACB] shadow-sm">
+            <p class="text-[11px] text-[#6B5B50]">Member & Reward</p>
+            <p id="kpi-members" class="text-lg font-bold mt-1">0</p>
+            <p id="kpi-stamps" class="text-[10px] text-[#7A6B60] mt-0.5">0 stempel • 0 klaim</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- Jam Ramai / Peak Hours -->
+          <div class="bg-white rounded-2xl p-4 border border-[#E2DACB] shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold">Jam Ramai (Peak Hours — Bulan Terpilih)</h2>
+              <span id="peak-hour-label" class="text-xs font-semibold text-[#800020]">-</span>
+            </div>
+            <div id="peak-hours-chart" class="space-y-1.5 text-xs">
+              <p class="text-[#7A6B60] py-4 text-center">Belum ada data transaksi.</p>
+            </div>
+          </div>
+
+          <!-- Arus Kas Terbaru -->
+          <div class="bg-white rounded-2xl p-4 border border-[#E2DACB] shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold">Arus Kas Terbaru (Read-Only)</h2>
+              <span id="o-cash-count" class="text-xs text-[#6B5B50]">0 mutasi</span>
+            </div>
+            <div id="o-cash-list" class="divide-y divide-[#EFEAE0] max-h-64 overflow-y-auto text-xs">
+              <p class="text-[#7A6B60] py-4 text-center">Memuat arus kas...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Menu Terlaris vs Kurang Laku -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl border border-[#E2DACB] shadow-sm overflow-hidden">
+            <div class="px-4 py-3 border-b border-[#EFEAE0] bg-[#FAF7F0]">
+              <h2 class="text-sm font-bold text-emerald-800">Menu Terlaris (Top 10)</h2>
+            </div>
+            <table class="w-full text-left text-xs">
+              <thead class="bg-[#F7F3EA] text-[#5C4033] uppercase">
+                <tr><th class="px-4 py-2">Menu</th><th class="px-4 py-2 text-right">Qty</th><th class="px-4 py-2 text-right">Omset</th></tr>
+              </thead>
+              <tbody id="o-top-products" class="divide-y divide-[#EFEAE0]"></tbody>
+            </table>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-[#E2DACB] shadow-sm overflow-hidden">
+            <div class="px-4 py-3 border-b border-[#EFEAE0] bg-[#FAF7F0]">
+              <h2 class="text-sm font-bold text-amber-800">Menu Kurang Laku / Belum Terjual</h2>
+            </div>
+            <table class="w-full text-left text-xs">
+              <thead class="bg-[#F7F3EA] text-[#5C4033] uppercase">
+                <tr><th class="px-4 py-2">Menu</th><th class="px-4 py-2 text-right">Qty</th><th class="px-4 py-2 text-right">Status</th></tr>
+              </thead>
+              <tbody id="o-slow-products" class="divide-y divide-[#EFEAE0]"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. AUDIT & PIUTANG -->
+      <section id="otab-audit" class="otab-panel hidden space-y-5">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="bg-white rounded-2xl p-4 border border-[#E2DACB] shadow-sm">
+            <p class="text-xs text-[#6B5B50]">Total Piutang Aktif</p>
+            <p id="audit-receivable-total" class="text-xl font-bold text-amber-700 mt-1">Rp0</p>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-[#E2DACB] shadow-sm">
+            <p class="text-xs text-[#6B5B50]">Total Diskon Diberikan (Bulan Ini)</p>
+            <p id="audit-discount-total" class="text-xl font-bold text-[#800020] mt-1">Rp0</p>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-[#E2DACB] shadow-sm">
+            <p class="text-xs text-[#6B5B50]">Transaksi dengan Diskon</p>
+            <p id="audit-discount-count" class="text-xl font-bold mt-1">0 transaksi</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl border border-[#E2DACB] shadow-sm overflow-hidden">
+            <div class="px-4 py-3 border-b border-[#EFEAE0]">
+              <h2 class="text-sm font-bold">Pantauan Piutang / Bon Belum Lunas</h2>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-[#F7F3EA] text-[#5C4033] uppercase">
+                  <tr><th class="px-4 py-2.5">Tanggal / Label</th><th class="px-4 py-2.5">Item</th><th class="px-4 py-2.5 text-right">Tagihan</th></tr>
+                </thead>
+                <tbody id="audit-receivable-tbody" class="divide-y divide-[#EFEAE0]"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-[#E2DACB] shadow-sm overflow-hidden">
+            <div class="px-4 py-3 border-b border-[#EFEAE0]">
+              <h2 class="text-sm font-bold">Log Diskon & Transaksi Terakhir</h2>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-[#F7F3EA] text-[#5C4033] uppercase">
+                  <tr><th class="px-4 py-2.5">Tanggal / Label</th><th class="px-4 py-2.5 text-right">Diskon</th><th class="px-4 py-2.5 text-right">Total</th></tr>
+                </thead>
+                <tbody id="audit-discount-tbody" class="divide-y divide-[#EFEAE0]"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. STOK & BAHAN -->
+      <section id="otab-stock" class="otab-panel hidden space-y-5">
+        <div id="o-stock-alert" class="hidden rounded-2xl border border-red-300 bg-red-50 px-4 py-3 text-xs text-red-900">
+          <strong class="block mb-1">Radar Stok Kritis: Bahan di bawah batas minimum</strong>
+          <div id="o-stock-alert-list" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-[#E2DACB] shadow-sm overflow-hidden">
+          <div class="px-4 py-3 border-b border-[#EFEAE0] flex items-center justify-between">
+            <h2 class="text-sm font-bold">Pantauan Stok Bahan & Harga Rata-Rata</h2>
+            <span id="o-stock-value" class="text-xs font-bold text-[#5C4033]">Nilai Stok: Rp0</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-[#F7F3EA] text-[#5C4033] uppercase">
+                <tr>
+                  <th class="px-4 py-2.5">Bahan</th>
+                  <th class="px-4 py-2.5 text-right">Sisa Stok</th>
+                  <th class="px-4 py-2.5 text-right">Min. Stok</th>
+                  <th class="px-4 py-2.5 text-right">Harga / Satuan</th>
+                  <th class="px-4 py-2.5 text-right">Nilai Stok</th>
+                </tr>
+              </thead>
+              <tbody id="o-stock-tbody" class="divide-y divide-[#EFEAE0]"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. REKAP ABSEN -->
+      <section id="otab-attendance" class="otab-panel hidden space-y-5">
+        <div class="bg-white rounded-2xl p-4 border border-[#E2DACB] shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold">Rekap Absensi Barista / Kru</h2>
+              <p class="text-xs text-[#6B5B50]">Tersimpan di koleksi Firestore <code>attendance</code> (bulan terpilih).</p>
+            </div>
+            <span id="o-att-count" class="text-xs font-semibold text-[#5C4033]">0 catatan</span>
+          </div>
+          <form id="o-att-form" class="grid grid-cols-1 sm:grid-cols-5 gap-2 pt-2 border-t border-[#EFEAE0]">
+            <input id="o-att-name" type="text" required placeholder="Nama barista / kru" class="rounded-xl border border-[#D4CBB8] px-3 py-2 text-xs" />
+            <input id="o-att-date" type="date" required class="rounded-xl border border-[#D4CBB8] px-3 py-2 text-xs" />
+            <select id="o-att-shift" class="rounded-xl border border-[#D4CBB8] px-3 py-2 text-xs bg-white">
+              <option value="Pagi">Shift Pagi</option>
+              <option value="Sore">Shift Sore</option>
+              <option value="Full">Full Day</option>
+            </select>
+            <select id="o-att-status" class="rounded-xl border border-[#D4CBB8] px-3 py-2 text-xs bg-white">
+              <option value="Hadir">Hadir</option>
+              <option value="Terlambat">Terlambat</option>
+              <option value="Izin">Izin</option>
+              <option value="Alpha">Alpha</option>
+            </select>
+            <button type="submit" class="rounded-xl bg-[#3D2B22] hover:bg-[#2B1E18] text-white text-xs font-semibold py-2">+ Catat Absen</button>
+          </form>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="bg-white rounded-2xl border border-[#E2DACB] shadow-sm overflow-hidden">
+            <div class="px-4 py-3 border-b border-[#EFEAE0]"><h3 class="text-sm font-bold">Ringkasan per Nama</h3></div>
+            <table class="w-full text-left text-xs">
+              <thead class="bg-[#F7F3EA] text-[#5C4033] uppercase">
+                <tr><th class="px-3 py-2">Nama</th><th class="px-3 py-2 text-center">Hadir</th><th class="px-3 py-2 text-center">Telat</th><th class="px-3 py-2 text-center">Izin/A</th></tr>
+              </thead>
+              <tbody id="o-att-summary" class="divide-y divide-[#EFEAE0]"></tbody>
+            </table>
+          </div>
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-[#E2DACB] shadow-sm overflow-hidden">
+            <div class="px-4 py-3 border-b border-[#EFEAE0]"><h3 class="text-sm font-bold">Riwayat Absensi</h3></div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-[#F7F3EA] text-[#5C4033] uppercase">
+                  <tr><th class="px-4 py-2">Tanggal</th><th class="px-4 py-2">Nama</th><th class="px-4 py-2">Shift</th><th class="px-4 py-2">Status</th><th class="px-4 py-2 text-right">Aksi</th></tr>
+                </thead>
+                <tbody id="o-att-tbody" class="divide-y divide-[#EFEAE0]"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. KALKULATOR HPP (SIMULASI OWNER) -->
+      <section id="otab-hpp" class="otab-panel hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="lg:col-span-2 bg-white rounded-2xl p-4 border border-[#E2DACB] shadow-sm space-y-4">
+            <div>
+              <h2 class="text-sm font-bold text-[#2B1E18]">Kalkulator Simulasi HPP Owner</h2>
+              <p class="text-xs text-[#6B5B50]">Mengambil harga bahan aktif dari Firestore secara real-time untuk simulasi harga jual & margin tanpa mengubah menu kasir.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input id="ohpp-name" type="text" placeholder="Nama simulasi menu (cth: Es Kopi Aren Baru)" class="rounded-xl border border-[#D4CBB8] px-3 py-2 text-sm" />
+              <input id="ohpp-sell" type="number" min="0" step="500" placeholder="Rencana harga jual (Rp)" class="rounded-xl border border-[#D4CBB8] px-3 py-2 text-sm" />
+            </div>
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-[#4A3B32]">Komposisi Bahan</span>
+                <button id="ohpp-add-row" type="button" class="px-3 py-1 rounded-lg bg-[#EFE7DA] hover:bg-[#E2D6C3] text-xs font-semibold">+ Baris Bahan</button>
+              </div>
+              <div id="ohpp-rows" class="space-y-2"></div>
+            </div>
+          </div>
+
+          <aside class="bg-white rounded-2xl p-4 border border-[#E2DACB] shadow-sm space-y-3 h-fit">
+            <h3 class="text-sm font-bold text-[#2B1E18]">Hasil Simulasi</h3>
+            <div class="flex justify-between text-sm"><span class="text-[#6B5B50]">Total HPP / Cup</span><strong id="ohpp-cost">Rp0</strong></div>
+            <div class="flex justify-between text-sm"><span class="text-[#6B5B50]">Rencana Harga Jual</span><strong id="ohpp-preview-sell">Rp0</strong></div>
+            <div class="flex justify-between text-sm pt-2 border-t border-[#EFEAE0]"><span class="text-[#6B5B50]">Estimasi Laba Kotor</span><strong id="ohpp-profit" class="text-emerald-700">Rp0</strong></div>
+            <div class="flex justify-between text-xs text-[#6B5B50]"><span>Margin Kotor</span><strong id="ohpp-margin">0%</strong></div>
+            <div class="pt-2 border-t border-[#EFEAE0] text-[11px] text-[#6B5B50]">
+              Rekomendasi harga (margin 60%): <strong id="ohpp-rec60" class="text-[#3D2B22]">Rp0</strong><br />
+              Rekomendasi harga (margin 65%): <strong id="ohpp-rec65" class="text-[#3D2B22]">Rp0</strong>
+            </div>
+          </aside>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import { ensureAuth, db } from "./js/firebase.js";
+    import { APP_CONFIG } from "./js/config.js";
+    import {
+      collection,
+      doc,
+      addDoc,
+      deleteDoc,
+      onSnapshot,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const OWNER_SESSION_KEY = "tikum_owner_session_v1";
+    const OWNER_PIN = String(APP_CONFIG?.auth?.ownerPin || "9999");
+    const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
+    const fmtRp = (n) => "Rp" + Math.round(Number(n || 0)).toLocaleString("id-ID");
+    const todayStr = () => new Date().toISOString().slice(0, 10);
+    const monthStr = () => new Date().toISOString().slice(0, 7);
+
+    const oDate = document.getElementById("o-date");
+    const oMonth = document.getElementById("o-month");
+    const oAttDate = document.getElementById("o-att-date");
+    oDate.value = todayStr();
+    oMonth.value = monthStr();
+    oAttDate.value = todayStr();
+
+    let sales = [];
+    let openOrders = [];
+    let cashMovements = [];
+    let ingredients = [];
+    let products = [];
+    let customers = [];
+    let attendance = [];
+
+    function hasOwnerSession() {
+      try {
+        const raw = localStorage.getItem(OWNER_SESSION_KEY);
+        if (!raw) return false;
+        const p = JSON.parse(raw);
+        return Boolean(p && p.expiresAt && Date.now() < p.expiresAt);
+      } catch {
+        return false;
+      }
+    }
+
+    function setTab(tab) {
+      document.querySelectorAll(".onav-btn").forEach((b) => {
+        const active = b.dataset.otab === tab;
+        b.className = "onav-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition " +
+          (active ? "bg-[#3D2B22] text-white" : "bg-[#F5F0E6] text-[#3D2B22] hover:bg-[#EAE2D3]");
+      });
+      document.querySelectorAll(".otab-panel").forEach((p) => {
+        p.classList.toggle("hidden", p.id !== "otab-" + tab);
+      });
+    }
+
+    function downloadCsv(filename, headers, rows) {
+      const esc = (v) => `"${String(v ?? "").replaceAll('"', '""')}"`;
+      const lines = [headers.map(esc).join(","), ...rows.map((r) => r.map(esc).join(","))];
+      const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function getTxHour(sale) {
+      const ts = sale?.createdAt;
+      if (ts && typeof ts.toDate === "function") return ts.toDate().getHours();
+      if (ts && ts.seconds) return new Date(ts.seconds * 1000).getHours();
+      return null;
+    }
+
+    function renderAll() {
+      const dStr = oDate.value || todayStr();
+      const mStr = oMonth.value || monthStr();
+      const paidSales = sales.filter((s) => s.paymentStatus === "paid");
+      const unpaidSales = sales.filter((s) => s.paymentStatus !== "paid");
+      const daySales = paidSales.filter((s) => s.txDate === dStr);
+      const monthSales = paidSales.filter((s) => String(s.txDate || "").startsWith(mStr));
+
+      const dayOmset = daySales.reduce((a, b) => a + Number(b.total || 0), 0);
+      const monthOmset = monthSales.reduce((a, b) => a + Number(b.total || 0), 0);
+      const monthProfit = monthSales.reduce((a, b) => a + Number(b.profit || 0), 0);
+      const monthCash = monthSales.filter((s) => s.paymentMethod === "cash").reduce((a, b) => a + Number(b.total || 0), 0);
+      const monthNonCash = monthOmset - monthCash;
+      const marginPct = monthOmset > 0 ? ((monthProfit / monthOmset) * 100).toFixed(1) : "0.0";
+
+      const cashIn = cashMovements.filter((c) => c.type === "in").reduce((a, b) => a + Number(b.amount || 0), 0);
+      const cashOut = cashMovements.filter((c) => c.type === "out").reduce((a, b) => a + Number(b.amount || 0), 0);
+
+      const qrOpen = openOrders.filter((o) => o.source === "qr_self_order").length;
+      const posOpen = openOrders.length - qrOpen;
+      const totalStamps = customers.reduce((a, b) => a + Number(b.stamps || 0), 0);
+      const totalClaims = customers.reduce((a, b) => a + Number(b.claims || 0), 0);
+
+      document.getElementById("kpi-day-omset").textContent = fmtRp(dayOmset);
+      document.getElementById("kpi-day-tx").textContent = `${daySales.length} transaksi lunas`;
+      document.getElementById("kpi-month-omset").textContent = fmtRp(monthOmset);
+      document.getElementById("kpi-month-split").textContent = `Tunai ${fmtRp(monthCash)} • Non ${fmtRp(monthNonCash)}`;
+      document.getElementById("kpi-month-profit").textContent = fmtRp(monthProfit);
+      document.getElementById("kpi-month-margin").textContent = `Margin ${marginPct}%`;
+      document.getElementById("kpi-cash-net").textContent = fmtRp(cashIn - cashOut);
+      document.getElementById("kpi-cash-io").textContent = `+${fmtRp(cashIn)} / -${fmtRp(cashOut)}`;
+      document.getElementById("kpi-open-orders").textContent = String(openOrders.length);
+      document.getElementById("kpi-qr-ratio").textContent = `QR: ${qrOpen} • Kasir: ${posOpen}`;
+      document.getElementById("kpi-members").textContent = String(customers.length);
+      document.getElementById("kpi-stamps").textContent = `${totalStamps} stempel • ${totalClaims} klaim`;
+
+      // Peak hours
+      const hourCounts = new Map();
+      monthSales.forEach((s) => {
+        const h = getTxHour(s);
+        if (h === null) return;
+        hourCounts.set(h, (hourCounts.get(h) || 0) + 1);
+      });
+      const hourEntries = [...hourCounts.entries()].sort((a, b) => a[0] - b[0]);
+      const maxCount = Math.max(1, ...hourEntries.map((e) => e[1]));
+      const peakEntry = [...hourEntries].sort((a, b) => b[1] - a[1])[0];
+      document.getElementById("peak-hour-label").textContent = peakEntry ? `Puncak: ${String(peakEntry[0]).padStart(2, "0")}:00 (${peakEntry[1]} tx)` : "-";
+      document.getElementById("peak-hours-chart").innerHTML = hourEntries.length
+        ? hourEntries.map(([h, cnt]) => {
+          const pct = Math.max(8, Math.round((cnt / maxCount) * 100));
+          return `
+            <div class="flex items-center gap-2">
+              <span class="w-12 text-[#6B5B50] font-semibold">${String(h).padStart(2, "0")}:00</span>
+              <div class="flex-1 bg-[#F5F0E6] rounded-full h-4 overflow-hidden">
+                <div class="h-4 bg-[#5C4033] rounded-full" style="width:${pct}%"></div>
+              </div>
+              <span class="w-10 text-right font-bold">${cnt} tx</span>
+            </div>`;
+        }).join("")
+        : `<p class="text-[#7A6B60] py-4 text-center">Belum ada data jam transaksi bulan ini.</p>`;
+
+      // Cash list
+      document.getElementById("o-cash-count").textContent = `${cashMovements.length} mutasi`;
+      document.getElementById("o-cash-list").innerHTML = cashMovements.slice(0, 30).map((c) => `
+        <div class="py-2 flex items-center justify-between gap-2">
+          <div>
+            <div class="font-medium">${c.note || c.source || "Kas"}</div>
+            <div class="text-[10px] text-[#6B5B50]">${c.txDate || ""} • ${c.method === "non_cash" ? "Non Tunai" : "Tunai"}</div>
+          </div>
+          <span class="font-bold ${c.type === "in" ? "text-emerald-700" : "text-red-700"}">${c.type === "in" ? "+" : "-"}${fmtRp(c.amount)}</span>
+        </div>`).join("") || `<p class="text-[#7A6B60] py-4 text-center">Belum ada mutasi kas.</p>`;
+
+      // Top & slow products
+      const prodStats = new Map();
+      products.forEach((p) => prodStats.set(p.name, { name: p.name, qty: 0, omset: 0 }));
+      monthSales.forEach((s) => {
+        (s.items || []).forEach((it) => {
+          const cur = prodStats.get(it.name) || { name: it.name, qty: 0, omset: 0 };
+          cur.qty += Number(it.qty || 0);
+          cur.omset += Number(it.qty || 0) * Number(it.sellPrice || 0);
+          prodStats.set(it.name, cur);
+        });
+      });
+      const allStats = [...prodStats.values()];
+      const top10 = [...allStats].filter((x) => x.qty > 0).sort((a, b) => b.qty - a.qty).slice(0, 10);
+      const slow10 = [...allStats].sort((a, b) => a.qty - b.qty).slice(0, 10);
+
+      document.getElementById("o-top-products").innerHTML = top10.length
+        ? top10.map((t) => `<tr><td class="px-4 py-2 font-medium">${t.name}</td><td class="px-4 py-2 text-right font-bold">${t.qty}</td><td class="px-4 py-2 text-right">${fmtRp(t.omset)}</td></tr>`).join("")
+        : `<tr><td colspan="3" class="px-4 py-4 text-center text-[#7A6B60]">Belum ada penjualan bulan ini.</td></tr>`;
+
+      document.getElementById("o-slow-products").innerHTML = slow10.length
+        ? slow10.map((t) => `<tr><td class="px-4 py-2 font-medium">${t.name}</td><td class="px-4 py-2 text-right font-bold">${t.qty}</td><td class="px-4 py-2 text-right"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${t.qty === 0 ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-800"}">${t.qty === 0 ? "Belum Laku" : "Pelan"}</span></td></tr>`).join("")
+        : `<tr><td colspan="3" class="px-4 py-4 text-center text-[#7A6B60]">Belum ada produk.</td></tr>`;
+
+      // Audit & Piutang
+      const recTotal = unpaidSales.reduce((a, b) => a + Number(b.receivableAmount ?? b.total ?? 0), 0);
+      const discSales = sales.filter((s) => String(s.txDate || "").startsWith(mStr) && Number(s.discount || 0) > 0);
+      const discTotal = discSales.reduce((a, b) => a + Number(b.discount || 0), 0);
+      document.getElementById("audit-receivable-total").textContent = fmtRp(recTotal);
+      document.getElementById("audit-discount-total").textContent = fmtRp(discTotal);
+      document.getElementById("audit-discount-count").textContent = `${discSales.length} transaksi`;
+
+      document.getElementById("audit-receivable-tbody").innerHTML = unpaidSales.length
+        ? unpaidSales.map((s) => `<tr><td class="px-4 py-2"><div class="font-semibold">${s.label || "Piutang"}</div><div class="text-[10px] text-[#6B5B50]">${s.txDate || ""}</div></td><td class="px-4 py-2">${(s.items || []).map((i) => `${i.qty}x ${i.name}`).join(", ")}</td><td class="px-4 py-2 text-right font-bold text-amber-700">${fmtRp(s.receivableAmount ?? s.total)}</td></tr>`).join("")
+        : `<tr><td colspan="3" class="px-4 py-4 text-center text-[#7A6B60]">Tidak ada piutang aktif.</td></tr>`;
+
+      document.getElementById("audit-discount-tbody").innerHTML = discSales.length
+        ? discSales.map((s) => `<tr><td class="px-4 py-2"><div class="font-semibold">${s.label || "Transaksi"}</div><div class="text-[10px] text-[#6B5B50]">${s.txDate || ""}</div></td><td class="px-4 py-2 text-right font-bold text-[#800020]">-${fmtRp(s.discount)}</td><td class="px-4 py-2 text-right">${fmtRp(s.total)}</td></tr>`).join("")
+        : `<tr><td colspan="3" class="px-4 py-4 text-center text-[#7A6B60]">Belum ada transaksi dengan diskon bulan ini.</td></tr>`;
+
+      // Stock radar
+      const lowItems = ingredients.filter((i) => Number(i.minStock || 0) > 0 && Number(i.stockQty || 0) <= Number(i.minStock || 0));
+      const badge = document.getElementById("o-low-badge");
+      badge.textContent = String(lowItems.length);
+      badge.classList.toggle("hidden", lowItems.length === 0);
+      const alertBox = document.getElementById("o-stock-alert");
+      alertBox.classList.toggle("hidden", lowItems.length === 0);
+      document.getElementById("o-stock-alert-list").innerHTML = lowItems.map((i) => `<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-900 font-semibold">${i.name}: ${Number(i.stockQty || 0)}/${Number(i.minStock || 0)} ${i.unit || ""}</span>`).join("");
+
+      const totalStockVal = ingredients.reduce((a, i) => a + Number(i.stockQty || 0) * Number(i.avgCost || 0), 0);
+      document.getElementById("o-stock-value").textContent = `Nilai Stok: ${fmtRp(totalStockVal)}`;
+      document.getElementById("o-stock-tbody").innerHTML = ingredients.length
+        ? ingredients.map((i) => {
+          const s = Number(i.stockQty || 0), m = Number(i.minStock || 0), low = m > 0 && s <= m;
+          return `<tr class="${low ? "bg-red-50/70" : ""}"><td class="px-4 py-2 font-semibold">${i.name} ${low ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-red-600 text-white text-[9px]">KRITIS</span>` : ""}</td><td class="px-4 py-2 text-right font-semibold ${low ? "text-red-700" : ""}">${s} ${i.unit || ""}</td><td class="px-4 py-2 text-right">${m > 0 ? `${m} ${i.unit || ""}` : "-"}</td><td class="px-4 py-2 text-right">${fmtRp(i.avgCost)}</td><td class="px-4 py-2 text-right font-bold">${fmtRp(s * Number(i.avgCost || 0))}</td></tr>`;
+        }).join("")
+        : `<tr><td colspan="5" class="px-4 py-4 text-center text-[#7A6B60]">Belum ada bahan terdaftar.</td></tr>`;
+
+      // Attendance
+      const mAtt = attendance.filter((a) => String(a.date || "").startsWith(mStr)).sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+      document.getElementById("o-att-count").textContent = `${mAtt.length} catatan`;
+      const sumMap = new Map();
+      mAtt.forEach((a) => {
+        const cur = sumMap.get(a.name) || { name: a.name, hadir: 0, telat: 0, absen: 0 };
+        if (a.status === "Hadir") cur.hadir += 1;
+        else if (a.status === "Terlambat") cur.telat += 1;
+        else cur.absen += 1;
+        sumMap.set(a.name, cur);
+      });
+      document.getElementById("o-att-summary").innerHTML = [...sumMap.values()].length
+        ? [...sumMap.values()].map((r) => `<tr><td class="px-3 py-2 font-semibold">${r.name}</td><td class="px-3 py-2 text-center text-emerald-700 font-bold">${r.hadir}</td><td class="px-3 py-2 text-center text-amber-700 font-bold">${r.telat}</td><td class="px-3 py-2 text-center text-red-700 font-bold">${r.absen}</td></tr>`).join("")
+        : `<tr><td colspan="4" class="px-3 py-4 text-center text-[#7A6B60]">Belum ada data absen.</td></tr>`;
+
+      document.getElementById("o-att-tbody").innerHTML = mAtt.length
+        ? mAtt.map((a) => `<tr><td class="px-4 py-2">${a.date || ""}</td><td class="px-4 py-2 font-semibold">${a.name || ""}</td><td class="px-4 py-2">${a.shift || "-"}</td><td class="px-4 py-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${a.status === "Hadir" ? "bg-emerald-100 text-emerald-800" : a.status === "Terlambat" ? "bg-amber-100 text-amber-800" : "bg-red-100 text-red-700"}">${a.status}</span></td><td class="px-4 py-2 text-right"><button type="button" data-del-att="${a.id}" class="text-red-600 hover:underline font-semibold">Hapus</button></td></tr>`).join("")
+        : `<tr><td colspan="5" class="px-4 py-4 text-center text-[#7A6B60]">Belum ada catatan absen bulan ini.</td></tr>`;
+    }
+
+    // HPP Simulator
+    const ohppRows = document.getElementById("ohpp-rows");
+    const ohppSell = document.getElementById("ohpp-sell");
+
+    function calcOhpp() {
+      let cost = 0;
+      ohppRows.querySelectorAll(".ohpp-row").forEach((r) => {
+        const sel = r.querySelector("select");
+        const qty = Number(r.querySelector("input").value || 0);
+        cost += Number(sel.options[sel.selectedIndex]?.dataset?.cost || 0) * qty;
+      });
+      const sell = Number(ohppSell.value || 0);
+      const profit = sell - cost;
+      const margin = sell > 0 ? ((profit / sell) * 100).toFixed(1) : "0.0";
+      document.getElementById("ohpp-cost").textContent = fmtRp(cost);
+      document.getElementById("ohpp-preview-sell").textContent = fmtRp(sell);
+      const pEl = document.getElementById("ohpp-profit");
+      pEl.textContent = fmtRp(profit);
+      pEl.className = profit >= 0 ? "text-emerald-700 font-bold" : "text-red-700 font-bold";
+      document.getElementById("ohpp-margin").textContent = `${margin}%`;
+      document.getElementById("ohpp-rec60").textContent = cost > 0 ? fmtRp(Math.ceil((cost / 0.4) / 1000) * 1000) : "Rp0";
+      document.getElementById("ohpp-rec65").textContent = cost > 0 ? fmtRp(Math.ceil((cost / 0.35) / 1000) * 1000) : "Rp0";
+    }
+
+    function addOhppRow(selectedId = "", qtyVal = "") {
+      const row = document.createElement("div");
+      row.className = "grid grid-cols-1 sm:grid-cols-6 gap-2 items-center ohpp-row";
+      const sel = document.createElement("select");
+      sel.className = "sm:col-span-3 rounded-xl border border-[#D4CBB8] px-3 py-2 text-xs bg-white";
+      sel.innerHTML = `<option value="">Pilih bahan...</option>` + ingredients.map((i) => `<option value="${i.id}" data-cost="${Number(i.avgCost || 0)}" ${i.id === selectedId ? "selected" : ""}>${i.name} (${fmtRp(i.avgCost)}/${i.unit || "unit"})</option>`).join("");
+      const qty = document.createElement("input");
+      qty.type = "number"; qty.min = "0"; qty.step = "any"; qty.placeholder = "Qty"; qty.value = qtyVal;
+      qty.className = "sm:col-span-2 rounded-xl border border-[#D4CBB8] px-3 py-2 text-xs";
+      const del = document.createElement("button");
+      del.type = "button"; del.textContent = "Hapus";
+      del.className = "rounded-xl bg-red-50 text-red-700 text-xs font-semibold py-2";
+      del.addEventListener("click", () => { row.remove(); calcOhpp(); });
+      sel.addEventListener("change", calcOhpp);
+      qty.addEventListener("input", calcOhpp);
+      row.append(sel, qty, del);
+      ohppRows.appendChild(row);
+    }
+
+    function refreshOhppSelects() {
+      const cur = [...ohppRows.querySelectorAll(".ohpp-row")].map((r) => ({ id: r.querySelector("select").value, qty: r.querySelector("input").value }));
+      ohppRows.innerHTML = "";
+      if (!cur.length) addOhppRow();
+      else cur.forEach((c) => addOhppRow(c.id, c.qty));
+      calcOhpp();
+    }
+
+    document.getElementById("ohpp-add-row").addEventListener("click", () => addOhppRow());
+    ohppSell.addEventListener("input", calcOhpp);
+    document.querySelectorAll(".onav-btn").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.otab)));
+    [oDate, oMonth].forEach((el) => el.addEventListener("change", renderAll));
+
+    document.getElementById("o-att-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await addDoc(collection(db, "attendance"), {
+        name: document.getElementById("o-att-name").value.trim(),
+        date: document.getElementById("o-att-date").value,
+        shift: document.getElementById("o-att-shift").value,
+        status: document.getElementById("o-att-status").value,
+        createdAt: serverTimestamp()
+      });
+      document.getElementById("o-att-name").value = "";
+    });
+
+    document.getElementById("o-att-tbody").addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-del-att]");
+      if (btn && confirm("Hapus catatan absensi ini?")) {
+        await deleteDoc(doc(db, "attendance", btn.dataset.delAtt));
+      }
+    });
+
+    document.getElementById("owner-dl-csv").addEventListener("click", () => {
+      const mStr = oMonth.value || monthStr();
+      const rows = sales.filter((s) => String(s.txDate || "").startsWith(mStr)).map((s) => [
+        s.txDate || "", s.label || "", s.paymentMethod || "", s.paymentStatus || "",
+        Number(s.discount || 0), Number(s.total || 0), Number(s.profit || 0)
+      ]);
+      downloadCsv(`rekap-owner-${mStr}.csv`, ["Tanggal", "Label", "Metode", "Status", "Diskon", "Total", "Profit"], rows);
+    });
+
+    async function startOwnerData() {
+      await ensureAuth();
+      onSnapshot(collection(db, "sales"), (snap) => { sales = snap.docs.map((d) => ({ id: d.id, ...d.data() })); renderAll(); });
+      onSnapshot(collection(db, "open_orders"), (snap) => { openOrders = snap.docs.map((d) => ({ id: d.id, ...d.data() })); renderAll(); });
+      onSnapshot(collection(db, "cash_movements"), (snap) => { cashMovements = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.txDate || "").localeCompare(String(a.txDate || ""))); renderAll(); });
+      onSnapshot(collection(db, "ingredients"), (snap) => { ingredients = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "id")); renderAll(); refreshOhppSelects(); });
+      onSnapshot(collection(db, "products"), (snap) => { products = snap.docs.map((d) => ({ id: d.id, ...d.data() })); renderAll(); });
+      onSnapshot(collection(db, "customers"), (snap) => { customers = snap.docs.map((d) => ({ id: d.id, ...d.data() })); renderAll(); });
+      onSnapshot(collection(db, "attendance"), (snap) => { attendance = snap.docs.map((d) => ({ id: d.id, ...d.data() })); renderAll(); });
+    }
+
+    function openOwner() {
+      document.getElementById("owner-pin-gate").classList.add("hidden");
+      document.getElementById("owner-app").classList.remove("hidden");
+      addOhppRow();
+      startOwnerData().catch(console.error);
+    }
+
+    document.getElementById("owner-pin-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const val = document.getElementById("owner-pin-input").value.trim();
+      const errEl = document.getElementById("owner-pin-error");
+      if (val === OWNER_PIN) {
+        errEl.classList.add("hidden");
+        localStorage.setItem(OWNER_SESSION_KEY, JSON.stringify({ expiresAt: Date.now() + SESSION_TTL_MS }));
+        openOwner();
+      } else {
+        errEl.textContent = "PIN Owner salah.";
+        errEl.classList.remove("hidden");
+      }
+    });
+
+    document.getElementById("owner-logout-btn").addEventListener("click", () => {
+      localStorage.removeItem(OWNER_SESSION_KEY);
+      document.getElementById("owner-app").classList.add("hidden");
+      document.getElementById("owner-pin-gate").classList.remove("hidden");
+      document.getElementById("owner-pin-input").value = "";
+    });
+
+    if (hasOwnerSession()) openOwner();
+  </script>
+</body>
+</html>

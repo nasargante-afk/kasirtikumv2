@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pesan Mandiri — Kopi Titik Kumpul</title>
+  <link rel="icon" href="data:," />
+  <meta name="theme-color" content="#800020" />
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-[#FDFADF] text-[#2B1E18] pb-28">
+  <header class="bg-[#3D2B22] text-[#F5F2EB] px-4 py-4 shadow sticky top-0 z-20">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
+      <div>
+        <h1 class="text-base sm:text-lg font-bold tracking-tight">Kopi Titik Kumpul</h1>
+        <p class="text-[11px] text-[#D8CFC2]">Pesan Mandiri via QR • @tikum.pangkep</p>
+      </div>
+      <div id="table-badge" class="px-3 py-1.5 rounded-xl bg-[#800020] text-white text-xs font-bold shadow">
+        Takeaway
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 py-5 space-y-4">
+    <!-- Info Meja / Mode -->
+    <section class="bg-white rounded-2xl p-4 border border-[#E2DACB] shadow-sm space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-bold text-[#3D2B22]">Tujuan Pesanan</span>
+        <span id="table-lock-note" class="text-[11px] text-[#6B5B50]">QR Umum</span>
+      </div>
+      <div id="table-selector-wrap" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <select id="order-table-select" class="rounded-xl border border-[#D4CBB8] px-3 py-2 text-sm bg-white">
+          <option value="">Takeaway / Bungkus</option>
+        </select>
+        <input id="order-customer-name" type="text" placeholder="Nama pemesan (opsional)" class="rounded-xl border border-[#D4CBB8] px-3 py-2 text-sm" />
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <input id="order-member-phone" type="tel" placeholder="No. WA Member (opsional untuk stempel)" class="rounded-xl border border-[#D4CBB8] px-3 py-2 text-sm" />
+        <input id="order-note" type="text" placeholder="Catatan (cth: less sugar, es sedikit)" class="rounded-xl border border-[#D4CBB8] px-3 py-2 text-sm" />
+      </div>
+    </section>
+
+    <!-- Pencarian & Kategori -->
+    <section class="space-y-3">
+      <input id="menu-search" type="search" placeholder="Cari menu..." class="w-full rounded-xl border border-[#D4CBB8] bg-white px-3.5 py-2.5 text-sm shadow-xs" />
+      <div id="menu-categories" class="flex flex-wrap gap-1.5"></div>
+    </section>
+
+    <!-- Grid Menu -->
+    <section id="menu-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+      <p class="col-span-full text-center text-xs text-[#7A6B60] py-8">Memuat daftar menu...</p>
+    </section>
+  </main>
+
+  <!-- Floating Bottom Cart Bar -->
+  <div id="cart-bar" class="fixed bottom-0 inset-x-0 bg-white border-t border-[#E2DACB] shadow-2xl z-30">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div>
+        <div class="text-xs text-[#6B5B50]"><span id="bar-qty">0</span> produk dipilih</div>
+        <div id="bar-total" class="text-base font-bold text-[#2B1E18]">Rp0</div>
+      </div>
+      <button id="open-cart-btn" type="button" class="px-5 py-2.5 rounded-xl bg-[#5C4033] hover:bg-[#463026] text-white text-sm font-bold disabled:opacity-50" disabled>
+        Lihat Keranjang
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal Keranjang & Kirim Pesanan -->
+  <div id="cart-modal" class="fixed inset-0 bg-black/60 hidden items-end sm:items-center justify-center p-0 sm:p-4 z-50">
+    <div class="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-5 space-y-4 max-h-[85vh] flex flex-col shadow-xl">
+      <div class="flex items-center justify-between border-b border-[#EFEAE0] pb-3">
+        <div>
+          <h2 class="text-base font-bold text-[#2B1E18]">Ringkasan Pesanan</h2>
+          <p id="modal-table-info" class="text-xs text-[#6B5B50]"></p>
+        </div>
+        <button id="close-cart-btn" type="button" class="px-2.5 py-1 rounded-lg bg-[#EFE7DA] text-xs font-semibold">Tutup</button>
+      </div>
+      <div id="cart-items" class="divide-y divide-[#EFEAE0] overflow-y-auto flex-1 text-sm"></div>
+      <div class="border-t border-[#EFEAE0] pt-3 space-y-2">
+        <div class="flex justify-between text-base font-bold">
+          <span>Total Bayar di Kasir</span>
+          <span id="modal-total">Rp0</span>
+        </div>
+        <p class="text-[11px] text-[#6B5B50]">Pembayaran dilakukan langsung di kasir. Stempel member otomatis bertambah sesuai jumlah produk yang dibayar lunas.</p>
+        <button id="submit-order-btn" type="button" class="w-full rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-sm font-bold py-3 transition">
+          Kirim Pesanan ke Kasir
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Sukses -->
+  <div id="success-modal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white max-w-sm w-full rounded-2xl p-6 text-center space-y-3 shadow-xl">
+      <div class="w-12 h-12 mx-auto rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl font-bold">✓</div>
+      <h2 class="text-base font-bold text-[#2B1E18]">Pesanan Terkirim!</h2>
+      <p id="success-msg" class="text-xs text-[#6B5B50]"></p>
+      <div class="bg-[#FAF7F0] rounded-xl p-3 border border-[#E2DACB] text-sm font-bold text-[#3D2B22]" id="success-total"></div>
+      <button id="success-close-btn" type="button" class="w-full rounded-xl bg-[#5C4033] text-white text-sm font-semibold py-2.5">
+        Pesan Lagi
+      </button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { ensureAuth, db } from "./js/firebase.js";
+    import { APP_CONFIG } from "./js/config.js";
+    import {
+      collection,
+      doc,
+      onSnapshot,
+      runTransaction,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const OUTLET_ID = APP_CONFIG?.brand?.outletId || "tikum-main";
+    const fmtRp = (n) => "Rp" + Math.round(Number(n || 0)).toLocaleString("id-ID");
+    const digitsOnly = (raw) => Array.from(String(raw || "")).filter((ch) => ch >= "0" && ch <= "9").join("");
+
+    const CATEGORIES = ["ALL", "Kopi Klasik", "Es Kopi", "Non-Kopi", "Tea", "Snack", "Lainnya"];
+    let products = [];
+    let cart = [];
+    let activeCategory = "ALL";
+    let tableCount = 6;
+
+    const params = new URLSearchParams(window.location.search);
+    const rawMeja = (params.get("meja") || params.get("table") || "").trim();
+    const lockedTable = rawMeja ? rawMeja.padStart(2, "0") : "";
+
+    const tableBadge = document.getElementById("table-badge");
+    const tableLockNote = document.getElementById("table-lock-note");
+    const tableSelect = document.getElementById("order-table-select");
+    const nameInput = document.getElementById("order-customer-name");
+    const phoneInput = document.getElementById("order-member-phone");
+    const noteInput = document.getElementById("order-note");
+    const menuSearch = document.getElementById("menu-search");
+    const menuCategories = document.getElementById("menu-categories");
+    const menuGrid = document.getElementById("menu-grid");
+    const openCartBtn = document.getElementById("open-cart-btn");
+    const cartModal = document.getElementById("cart-modal");
+    const closeCartBtn = document.getElementById("close-cart-btn");
+    const cartItemsEl = document.getElementById("cart-items");
+    const submitOrderBtn = document.getElementById("submit-order-btn");
+    const successModal = document.getElementById("success-modal");
+
+    function updateTableOptions() {
+      tableSelect.innerHTML = `<option value="">Takeaway / Bungkus</option>`;
+      for (let i = 1; i <= tableCount; i++) {
+        const num = String(i).padStart(2, "0");
+        const opt = document.createElement("option");
+        opt.value = num;
+        opt.textContent = `Meja ${num}`;
+        tableSelect.appendChild(opt);
+      }
+      if (lockedTable) {
+        if (![...tableSelect.options].some((o) => o.value === lockedTable)) {
+          const opt = document.createElement("option");
+          opt.value = lockedTable;
+          opt.textContent = `Meja ${lockedTable}`;
+          tableSelect.appendChild(opt);
+        }
+        tableSelect.value = lockedTable;
+        tableSelect.disabled = true;
+        tableBadge.textContent = `Meja ${lockedTable}`;
+        tableLockNote.textContent = "Terkunci dari QR Meja";
+      } else {
+        tableBadge.textContent = tableSelect.value ? `Meja ${tableSelect.value}` : "Takeaway";
+      }
+    }
+
+    tableSelect.addEventListener("change", () => {
+      if (!lockedTable) {
+        tableBadge.textContent = tableSelect.value ? `Meja ${tableSelect.value}` : "Takeaway";
+      }
+    });
+
+    function collectIngredientUsage(items) {
+      const needed = new Map();
+      for (const item of items || []) {
+        const qtyItem = Number(item.qty || 0);
+        for (const r of item.recipe || []) {
+          if (!r.ingredientId) continue;
+          needed.set(r.ingredientId, (needed.get(r.ingredientId) || 0) + Number(r.qty || 0) * qtyItem);
+        }
+      }
+      return [...needed.entries()];
+    }
+
+    function renderCategories() {
+      menuCategories.innerHTML = CATEGORIES.map((cat) => {
+        const label = cat === "ALL" ? "Semua" : cat;
+        const active = activeCategory === cat;
+        return `<button type="button" data-cat="${cat}" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition ${active ? "bg-[#5C4033] text-white" : "bg-white border border-[#E2DACB] text-[#3D2B22]"}">${label}</button>`;
+      }).join("");
+    }
+
+    function renderMenu() {
+      renderCategories();
+      const q = (menuSearch.value || "").trim().toLowerCase();
+      const list = products.filter((p) => {
+        if (p.active === false) return false;
+        const cat = p.category || "Lainnya";
+        if (activeCategory !== "ALL" && cat !== activeCategory) return false;
+        if (!q) return true;
+        return String(p.name || "").toLowerCase().includes(q) || String(p.code || "").toLowerCase().includes(q);
+      });
+
+      menuGrid.innerHTML = list.length
+        ? list.map((p) => {
+          const inCart = cart.find((c) => c.productId === p.id);
+          const qtyBadge = inCart ? `<span class="px-2 py-0.5 rounded-full bg-[#16A34A] text-white text-[10px] font-bold">${inCart.qty}x</span>` : "";
+          return `
+            <div class="bg-white rounded-2xl p-3 border border-[#E2DACB] shadow-xs flex flex-col justify-between gap-2">
+              <div class="space-y-1">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[10px] text-[#7A6B60] truncate">${p.category || "Lainnya"}</span>
+                  ${qtyBadge}
+                </div>
+                <div class="text-xs sm:text-sm font-bold text-[#2B1E18] leading-snug">${p.name}</div>
+                <div class="text-xs font-bold text-[#5C4033]">${fmtRp(p.sellPrice)}</div>
+              </div>
+              <button type="button" data-add="${p.id}" class="w-full py-1.5 rounded-xl bg-[#FAF7F0] hover:bg-[#EFE7DA] border border-[#E2DACB] text-xs font-bold text-[#3D2B22] transition">
+                + Tambah
+              </button>
+            </div>`;
+        }).join("")
+        : `<p class="col-span-full text-center text-xs text-[#7A6B60] py-8">Menu tidak ditemukan.</p>`;
+    }
+
+    function renderCart() {
+      const totalQty = cart.reduce((s, c) => s + Number(c.qty || 0), 0);
+      const totalPrice = cart.reduce((s, c) => s + Number(c.sellPrice || 0) * Number(c.qty || 0), 0);
+      document.getElementById("bar-qty").textContent = String(totalQty);
+      document.getElementById("bar-total").textContent = fmtRp(totalPrice);
+      document.getElementById("modal-total").textContent = fmtRp(totalPrice);
+      openCartBtn.disabled = totalQty === 0;
+
+      const tVal = lockedTable || tableSelect.value;
+      document.getElementById("modal-table-info").textContent = tVal ? `Meja ${tVal}` : "Takeaway / Bungkus";
+
+      cartItemsEl.innerHTML = cart.length
+        ? cart.map((c, idx) => `
+          <div class="py-2.5 flex items-center justify-between gap-2">
+            <div>
+              <div class="font-semibold text-xs sm:text-sm">${c.name}</div>
+              <div class="text-[11px] text-[#6B5B50]">${fmtRp(c.sellPrice)} x ${c.qty} = <strong>${fmtRp(c.sellPrice * c.qty)}</strong></div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-dec="${idx}" class="w-7 h-7 rounded-lg bg-[#EFE7DA] font-bold text-sm">-</button>
+              <span class="w-5 text-center text-xs font-bold">${c.qty}</span>
+              <button type="button" data-inc="${idx}" class="w-7 h-7 rounded-lg bg-[#5C4033] text-white font-bold text-sm">+</button>
+            </div>
+          </div>`).join("")
+        : `<p class="py-8 text-center text-xs text-[#7A6B60]">Keranjang kosong.</p>`;
+      renderMenu();
+    }
+
+    menuCategories.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-cat]");
+      if (!btn) return;
+      activeCategory = btn.dataset.cat;
+      renderMenu();
+    });
+
+    menuSearch.addEventListener("input", renderMenu);
+
+    menuGrid.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-add]");
+      if (!btn) return;
+      const prod = products.find((p) => p.id === btn.dataset.add);
+      if (!prod) return;
+      const found = cart.find((c) => c.productId === prod.id);
+      if (found) found.qty += 1;
+      else cart.push({
+        productId: prod.id,
+        name: prod.name,
+        sellPrice: Number(prod.sellPrice || 0),
+        hppCost: Number(prod.hppCost || 0),
+        recipe: prod.recipe || [],
+        qty: 1
+      });
+      renderCart();
+    });
+
+    cartItemsEl.addEventListener("click", (e) => {
+      const inc = e.target.closest("[data-inc]");
+      const dec = e.target.closest("[data-dec]");
+      if (inc) cart[Number(inc.dataset.inc)].qty += 1;
+      else if (dec) {
+        const idx = Number(dec.dataset.dec);
+        if (cart[idx].qty > 1) cart[idx].qty -= 1;
+        else cart.splice(idx, 1);
+      }
+      renderCart();
+    });
+
+    openCartBtn.addEventListener("click", () => {
+      cartModal.classList.remove("hidden");
+      cartModal.classList.add("flex");
+    });
+
+    closeCartBtn.addEventListener("click", () => {
+      cartModal.classList.add("hidden");
+      cartModal.classList.remove("flex");
+    });
+
+    document.getElementById("success-close-btn").addEventListener("click", () => {
+      successModal.classList.add("hidden");
+      successModal.classList.remove("flex");
+    });
+
+    submitOrderBtn.addEventListener("click", async () => {
+      if (!cart.length) return;
+      submitOrderBtn.disabled = true;
+      submitOrderBtn.textContent = "Mengirim pesanan...";
+      try {
+        const tableNo = lockedTable || tableSelect.value || "";
+        const custName = nameInput.value.trim();
+        const memberPhone = digitsOnly(phoneInput.value.trim());
+        const note = noteInput.value.trim();
+
+        const baseLabel = tableNo ? `Meja ${tableNo}` : "Takeaway";
+        const finalLabel = custName ? `${baseLabel} — ${custName}` : baseLabel;
+
+        const subtotal = cart.reduce((s, c) => s + Number(c.sellPrice || 0) * Number(c.qty || 0), 0);
+        const totalCost = cart.reduce((s, c) => s + Number(c.hppCost || 0) * Number(c.qty || 0), 0);
+        const cartSnapshot = cart.map((c) => ({ ...c }));
+        const needEntries = collectIngredientUsage(cartSnapshot);
+
+        await runTransaction(db, async (tx) => {
+          const ingSnaps = await Promise.all(needEntries.map(([ingId]) => tx.get(doc(db, "ingredients", ingId))));
+          ingSnaps.forEach((snap, idx) => {
+            if (!snap.exists()) return;
+            const [ingId, usedQty] = needEntries[idx];
+            tx.update(doc(db, "ingredients", ingId), {
+              stockQty: Math.max(0, Number(snap.data().stockQty || 0) - usedQty),
+              updatedAt: serverTimestamp()
+            });
+          });
+
+          tx.set(doc(collection(db, "open_orders")), {
+            label: finalLabel,
+            tableNo,
+            customerName: custName,
+            note,
+            source: "qr_self_order",
+            memberPhone: memberPhone || "",
+            items: cartSnapshot,
+            subtotal,
+            discount: 0,
+            total: subtotal,
+            totalCost,
+            stockDeducted: true,
+            status: "unpaid",
+            outlet: OUTLET_ID,
+            createdAt: serverTimestamp()
+          });
+        });
+
+        cart = [];
+        noteInput.value = "";
+        renderCart();
+        cartModal.classList.add("hidden");
+        cartModal.classList.remove("flex");
+        document.getElementById("success-msg").textContent =
+          `${finalLabel}${note ? ` • Catatan: ${note}` : ""}. Pesanan Anda sudah masuk ke kasir.`;
+        document.getElementById("success-total").textContent = `Total: ${fmtRp(subtotal)}`;
+        successModal.classList.remove("hidden");
+        successModal.classList.add("flex");
+      } catch (err) {
+        console.error(err);
+        alert("Gagal mengirim pesanan. Pastikan koneksi internet aktif lalu coba lagi.");
+      } finally {
+        submitOrderBtn.disabled = false;
+        submitOrderBtn.textContent = "Kirim Pesanan ke Kasir";
+      }
+    });
+
+    async function init() {
+      updateTableOptions();
+      await ensureAuth();
+      onSnapshot(doc(db, "settings", "tables"), (snap) => {
+        if (snap.exists()) {
+          const n = Math.max(1, Number(snap.data().count || 6));
+          tableCount = n;
+          updateTableOptions();
+        }
+      });
+      onSnapshot(collection(db, "products"), (snap) => {
+        products = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "id"));
+        renderMenu();
+      });
+    }
+
+    init().catch((err) => {
+      console.error(err);
+      menuGrid.innerHTML = `<p class="col-span-full text-center text-xs text-red-700 py-8">Gagal memuat menu.</p>`;
+    });
+  </script>
+</body>
+</html>
